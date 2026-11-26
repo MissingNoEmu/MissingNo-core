@@ -6,10 +6,14 @@
 #include "ppu.h"
 
 typedef enum {
-    MN_Regs_A, MN_Regs_F,
-    MN_Regs_B, MN_Regs_C,
-    MN_Regs_D, MN_Regs_E,
-    MN_Regs_H, MN_Regs_L
+    MN_Regs_A,
+    MN_Regs_F,
+    MN_Regs_B,
+    MN_Regs_C,
+    MN_Regs_D,
+    MN_Regs_E,
+    MN_Regs_H,
+    MN_Regs_L
 } MN_Regs;
 
 typedef struct MN_Emu {
@@ -23,6 +27,6 @@ typedef struct MN_Emu {
     MN_PPU ppu;
 } MN_Emu;
 
-void mn_emulator_execution_loop(MN_Emu *emu);
+void mn_emulator_execution_loop(MN_Emu* emu);
 
 #endif

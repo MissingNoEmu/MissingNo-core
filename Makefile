@@ -4,4 +4,4 @@
 	$(error Unknown target '$@'. Use 'make format')
 
 format:
-	@find . -type f -name '*.c' -print0 | xargs -0 clang-format -i
+	@find . -type f \( -name '*.c' -o -name '*.h' \) -print0 | xargs -0 clang-format -i

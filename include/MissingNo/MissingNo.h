@@ -9,7 +9,7 @@ typedef unsigned long long mn_size;
 
 typedef _Bool mn_bool;
 #define MN_FALSE ((_Bool)0)
-#define MN_TRUE  ((_Bool)1)
+#define MN_TRUE ((_Bool)1)
 
 typedef struct {
     mn_bool DPadL;

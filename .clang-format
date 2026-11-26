@@ -38,3 +38,5 @@ SortIncludes: Never
 
 # Wrapping
 ColumnLimit: 100
+
+AllowShortEnumsOnASingleLine: false
