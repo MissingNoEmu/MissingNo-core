@@ -1,56 +1,10 @@
 #include "internal/startup.h"
 
 mn_bool mn_startup_graphics_check(const mn_u8* ROM) {
-    mn_u8 sig[] = {
-        0xCE,
-        0xED,
-        0x66,
-        0x66,
-        0xCC,
-        0x0D,
-        0x00,
-        0x0B,
-        0x03,
-        0x73,
-        0x00,
-        0x83,
-        0x00,
-        0x0C,
-        0x00,
-        0x0D,
-        0x00,
-        0x08,
-        0x11,
-        0x1F,
-        0x88, 
-        0x89,
-        0x00,
-        0x0E,
-        0xDC,
-        0xCC,
-        0x6E,
-        0xE6,
-        0xDD,
-        0xDD,
-        0xD9,
-        0x99,
-        0xBB,
-        0xBB,
-        0x67,
-        0x63,
-        0x6E,
-        0x0E,
-        0xEC,
-        0xCC,
-        0xDD,
-        0xDC,
-        0x99,
-        0x9F,
-        0xBB,
-        0xB9,
-        0x33,
-        0x3E
-    };
+    mn_u8 sig[] = {0xCE, 0xED, 0x66, 0x66, 0xCC, 0x0D, 0x00, 0x0B, 0x03, 0x73, 0x00, 0x83,
+                   0x00, 0x0C, 0x00, 0x0D, 0x00, 0x08, 0x11, 0x1F, 0x88, 0x89, 0x00, 0x0E,
+                   0xDC, 0xCC, 0x6E, 0xE6, 0xDD, 0xDD, 0xD9, 0x99, 0xBB, 0xBB, 0x67, 0x63,
+                   0x6E, 0x0E, 0xEC, 0xCC, 0xDD, 0xDC, 0x99, 0x9F, 0xBB, 0xB9, 0x33, 0x3E};
 
     mn_bool ok = MN_TRUE;
 
@@ -94,19 +48,15 @@ void mn_startup_game_title(const mn_u8* ROM, char* buffer) {
 
 MN_ROM_Type mn_startup_ROM_type(const mn_u8* ROM) {
     switch (ROM[0x143]) {
-        case 0x80:
-            return MN_ROM_Type_Dual;
-        case 0xC0:
-            return MN_ROM_Type_GBC;
-        default:
-            return MN_ROM_Type_GB;
+        case 0x80: return MN_ROM_Type_Dual;
+        case 0xC0: return MN_ROM_Type_GBC;
+        default: return MN_ROM_Type_GB;
     }
 }
 
 const char* mn_startup_ROM_type_name(MN_ROM_Type t) {
     static const char* names[] = {
-        "MN_ROM_Type_Dual mode Game Boy / Game Boy Color",
-        "Game Boy Color only",
+        "MN_ROM_Type_Dual mode Game Boy / Game Boy Color", "Game Boy Color only",
         "Original Game Boy"
     };
 
@@ -115,60 +65,33 @@ const char* mn_startup_ROM_type_name(MN_ROM_Type t) {
 
 MN_Cartridge_Type mn_startup_cartridge_type(const mn_u8* ROM) {
     switch (ROM[0x147]) {
-        case 0x0:
-            return ROM_ONLY;
-        case 0x1:
-            return ROM_MBC1;
-        case 0x2:
-            return ROM_MBC1_RAM;
-        case 0x3:
-            return ROM_MBC1_RAM_BATT;
-        case 0x5:
-            return ROM_MBC2;
-        case 0x6:
-            return ROM_MBC2_BATTERY;
-        case 0x8:
-            return ROM_RAM;
-        case 0x9:
-            return ROM_RAM_BATTERY;
-        case 0xB:
-            return ROM_MMM01;
-        case 0xC:
-            return ROM_MMM01_SRAM;
-        case 0xD:
-            return ROM_MMM01_SRAM_BATT;
-        case 0xF:
-            return ROM_MBC3_TIMER_BATT;
-        case 0x10:
-            return ROM_MBC3_TIMER_RAM_BATT;
-        case 0x11:
-            return ROM_MBC3;
-        case 0x12:
-            return ROM_MBC3_RAM;
-        case 0x13:
-            return ROM_MBC3_RAM_BATT;
-        case 0x19:
-            return ROM_MBC5;
-        case 0x1A:
-            return ROM_MBC5_RAM;
-        case 0x1B:
-            return ROM_MBC5_RAM_BATT;
-        case 0x1C:
-            return ROM_MBC5_RUMBLE;
-        case 0x1D:
-            return ROM_MBC5_RUMBLE_SRAM;
-        case 0x1E:
-            return ROM_MBC5_RUMBLE_SRAM_BATT;
-        case 0x1F:
-            return POCKET_CAMERA;
-        case 0xFD:
-            return BUNDAI_TAMA5;
-        case 0xFE:
-            return HUDSON_HUC_3;
-        case 0xFF:
-            return HUDSON_HUC_1;
-        default:
-            return CARTRIDGE_TYPE_ERROR;
+        case 0x0: return ROM_ONLY;
+        case 0x1: return ROM_MBC1;
+        case 0x2: return ROM_MBC1_RAM;
+        case 0x3: return ROM_MBC1_RAM_BATT;
+        case 0x5: return ROM_MBC2;
+        case 0x6: return ROM_MBC2_BATTERY;
+        case 0x8: return ROM_RAM;
+        case 0x9: return ROM_RAM_BATTERY;
+        case 0xB: return ROM_MMM01;
+        case 0xC: return ROM_MMM01_SRAM;
+        case 0xD: return ROM_MMM01_SRAM_BATT;
+        case 0xF: return ROM_MBC3_TIMER_BATT;
+        case 0x10: return ROM_MBC3_TIMER_RAM_BATT;
+        case 0x11: return ROM_MBC3;
+        case 0x12: return ROM_MBC3_RAM;
+        case 0x13: return ROM_MBC3_RAM_BATT;
+        case 0x19: return ROM_MBC5;
+        case 0x1A: return ROM_MBC5_RAM;
+        case 0x1B: return ROM_MBC5_RAM_BATT;
+        case 0x1C: return ROM_MBC5_RUMBLE;
+        case 0x1D: return ROM_MBC5_RUMBLE_SRAM;
+        case 0x1E: return ROM_MBC5_RUMBLE_SRAM_BATT;
+        case 0x1F: return POCKET_CAMERA;
+        case 0xFD: return BUNDAI_TAMA5;
+        case 0xFE: return HUDSON_HUC_3;
+        case 0xFF: return HUDSON_HUC_1;
+        default: return CARTRIDGE_TYPE_ERROR;
     }
 }
 

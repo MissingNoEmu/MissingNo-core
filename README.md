@@ -14,6 +14,8 @@ target_link_libraries(your_target PRIVATE MissingNo::MissingNo)
 #include <MissingNo/MissingNo.h>
 ```
 
+> This repository contains a Makefile. The only supported target is `make format`, which formats the entire project according to the rules defined in `.clang-format`. The Makefile is not intended to build the project.
+
 ## Platform Types
 
 Edit `MissingNo.h` to make sure definitions of:

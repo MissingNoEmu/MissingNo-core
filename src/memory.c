@@ -10,7 +10,7 @@ mn_u8 mn_memory_read(MN_Emu* emu, mn_u16 loc) {
 
     else if (loc < 0x8000)
         return emu->ROM[mem->ROM_bank + loc - 0x4000];
-    
+
     else if (loc < 0xA000)
         return mem->VRAM[loc - 0x8000];
 
