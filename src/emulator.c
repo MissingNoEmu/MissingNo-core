@@ -317,13 +317,13 @@ static void mn_emulator_execute_(MN_Emu* emu, mn_u8 opcode) {
     }
 }
 
-static inline mn_u8 mn_fetch8(MN_Emu* emu) {
+static inline mn_u8 mn_fetch8_(MN_Emu* emu) {
     return mn_memory_read(emu, emu->PC++);
 }
 
-static inline mn_u16 mn_fetch16(MN_Emu* emu) {
-    mn_u8 lo = mn_fetch8(emu);
-    mn_u8 hi = mn_fetch8(emu);
+static inline mn_u16 mn_fetch16_(MN_Emu* emu) {
+    mn_u8 lo = mn_fetch8_(emu);
+    mn_u8 hi = mn_fetch8_(emu);
     return ((mn_u16)hi << 8) | lo;
 }
 
