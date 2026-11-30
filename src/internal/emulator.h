@@ -26,6 +26,13 @@ typedef struct MN_Emu {
     MN_Mem_Data mem;
     MN_PPU ppu;
 } MN_Emu;
+static inline void mn_push16_(MN_Emu* emu, mn_u16 v);
+
+static inline mn_u16 mn_pop16_(MN_Emu* emu);
+
+static inline mn_u8 mn_fetch8_(MN_Emu* emu);
+
+static inline mn_u16 mn_fetch16_(MN_Emu* emu);
 
 void mn_emulator_execution_loop(MN_Emu* emu);
 
