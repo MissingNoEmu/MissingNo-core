@@ -6,8 +6,12 @@
 // 4 cpu_cycles = 1 mmachine cpu_cycles
 // feel free to change the names, im js typing shi
 
-#define MN_GET_PAIR(emu, h, l) (emu->r[h] << 8) | emu->r[l]
-
+#define MN_GET_PAIR(emu, h, l) ((emu->r[h] << 8) | emu->r[l])
+#define MN_SET_PAIR(h, l, v)                                                                       \
+    {                                                                                              \
+        emu->r[h] = (v >> 8) & 0xFF;                                                               \
+        emu->r[l] = (v) & 0xFF;                                                                    \
+    }
 #define MN_LD_nn_n(dest)                                                                           \
     {                                                                                              \
         emu->r[dest] = mn_memory_read(emu, emu->PC++);                                             \
@@ -48,7 +52,43 @@
         mn_memory_write(emu, MN_GET_PAIR(emu, MN_Regs_D, MN_Regs_E), emu->r[src]);                 \
         emu->cpu_cycles += 8;                                                                      \
     }
-
+#define MN_LD_rr_nn(h, l)                                                                          \
+    {                                                                                              \
+        mn_u16 val = mn_fetch16_(emu);                                                             \
+        MN_SET_PAIR(h, l, val);                                                                    \
+        emu->cpu_cycles += 12;                                                                     \
+    }
+#define MN_LD_SP_nn()                                                                              \
+    {                                                                                              \
+        emu->SP = mn_fetch16_(emu);                                                                \
+        emu->cpu_cycles += 12;                                                                     \
+    }
+#define MN_LD_nn_SP()                                                                              \
+    {                                                                                              \
+        mn_u16 addr = mn_fetch16_(emu);                                                            \
+        mn_memory_write(emu, addr, emu->SP & 0xFF);                                                \
+        mn_memory_write(emu, addr + 1, emu->SP >> 8);                                              \
+        emu->cpu_cycles += 20;                                                                     \
+    }
+#define MN_LD_SP_HL()                                                                              \
+    {                                                                                              \
+        emu->SP = MN_GET_PAIR(emu, MN_Regs_H, MN_Regs_L);                                          \
+        emu->cpu_cycles += 8;                                                                      \
+    }
+#define MN_LD_HL_SP_n()                                                                            \
+    {                                                                                              \
+        mn_i8 n = (mn_i8)mn_memory_read(emu, emu->PC++);                                           \
+        mn_u16 result = emu->SP + n;                                                               \
+                                                                                                   \
+        emu->r[MN_Regs_F] = 0;                                                                     \
+        if ((emu->SP & 0x0F) + (n & 0x0F) > 0x0F)                                                  \
+            emu->r[MN_Regs_F] |= (1 << 5);                                                         \
+        if ((emu->SP & 0xFF) + (n & 0xFF) > 0xFF)                                                  \
+            emu->r[MN_Regs_F] |= (1 << 4);                                                         \
+                                                                                                   \
+        MN_SET_PAIR(MN_Regs_H, MN_Regs_L, result);                                                 \
+        emu->cpu_cycles += 12;                                                                     \
+    }
 #define MN_LDD_A_HL()                                                                              \
     {                                                                                              \
         mn_u16 hl = MN_GET_PAIR(emu, MN_Regs_H, MN_Regs_L);                                        \
@@ -325,6 +365,31 @@
         emu->cpu_cycles += 8;                                                                      \
     }
 
+#define MN_ADD_HL_r(b)                                                                             \
+    {                                                                                              \
+        mn_u16 hl = MN_GET_PAIR(emu, MN_Regs_H, MN_Regs_L);                                        \
+        unsigned res = hl + b;                                                                     \
+        emu->r[MN_Regs_F] &= (1 << 7);                                                             \
+        if ((hl & 0x0FFF) + (b & 0x0FFF) > 0x0FFF)                                                 \
+            emu->r[MN_Regs_F] |= (1 << 5);                                                         \
+        if (res > 0xFFFF)                                                                          \
+            emu->r[MN_Regs_F] |= (1 << 4);                                                         \
+        MN_SET_PAIR(MN_Regs_H, MN_Regs_L, (mn_u16)res);                                            \
+        emu->cpu_cycles += 8;                                                                      \
+    }
+
+#define MN_ADD_SP_n()                                                                              \
+    {                                                                                              \
+        mn_u8 n = mn_fetch8_(emu);                                                                 \
+        mn_u16 sp = emu->SP;                                                                       \
+        emu->r[MN_Regs_F] = 0;                                                                     \
+        if ((sp & 0x0F) + (n & 0x0F) > 0x0F)                                                       \
+            emu->r[MN_Regs_F] |= (1 << 5);                                                         \
+        if ((sp & 0xFF) + n > 0xFF)                                                                \
+            emu->r[MN_Regs_F] |= (1 << 4);                                                         \
+        emu->SP = sp + (mn_i8)n;                                                                   \
+        emu->cpu_cycles += 16;                                                                     \
+    }
 #define MN_OR_r(src)                                                                               \
     {                                                                                              \
         emu->r[MN_Regs_A] |= emu->r[src];                                                          \
@@ -438,6 +503,18 @@
         emu->cpu_cycles += 12;                                                                     \
     }
 
+#define MN_INC_rr(h, l)                                                                            \
+    {                                                                                              \
+        mn_u16 v = MN_GET_PAIR(emu, h, l) + 1;                                                     \
+        MN_SET_PAIR(h, l, v);                                                                      \
+        emu->cpu_cycles += 8;                                                                      \
+    }
+#define MN_INC_SP()                                                                                \
+    {                                                                                              \
+        emu->SP++;                                                                                 \
+        emu->cpu_cycles += 8;                                                                      \
+    }
+
 #define MN_DEC_r(src)                                                                              \
     {                                                                                              \
         emu->r[src]--;                                                                             \
@@ -463,6 +540,18 @@
         emu->cpu_cycles += 12;                                                                     \
     }
 
+#define MN_DEC_rr(h, l)                                                                            \
+    {                                                                                              \
+        mn_u16 v = MN_GET_PAIR(emu, h, l) - 1;                                                     \
+        MN_SET_PAIR(h, l, v);                                                                      \
+        emu->cpu_cycles += 8;                                                                      \
+    }
+#define MN_DEC_SP()                                                                                \
+    {                                                                                              \
+        emu->SP--;                                                                                 \
+        emu->cpu_cycles += 8;                                                                      \
+    }
+
 #define MN_SWAP_r(src)                                                                             \
     {                                                                                              \
         emu->r[src] = (emu->r[src] & 0x0F) << 4 | (emu->r[src] & 0xF0) >> 4;                       \
@@ -474,12 +563,31 @@
 
 #define MN_SWAP_HL()                                                                               \
     {                                                                                              \
-        mn_u8 hl = mn_memory_read(emu, MN_GET_PAIR(emu, MN_Regs_H, MN_Regs_L));                    \
-        hl = (hl & 0x0F) << 4 | (hl & 0xF0) >> 4;                                                  \
+        mn_u16 addr = MN_GET_PAIR(emu, MN_Regs_H, MN_Regs_L);                                      \
+        mn_u8 val = mn_memory_read(emu, addr);                                                     \
+        val = (mn_u8)(((val & 0x0F) << 4) | ((val & 0xF0) >> 4));                                  \
+        mn_memory_write(emu, addr, val);                                                           \
         emu->r[MN_Regs_F] = 0;                                                                     \
-        if (hl == 0)                                                                               \
+        if (val == 0)                                                                              \
             emu->r[MN_Regs_F] |= (1 << 7);                                                         \
         emu->cpu_cycles += 16;                                                                     \
+    }
+#define MN_PUSH(h, l)                                                                              \
+    {                                                                                              \
+        mn_push16_(emu, MN_GET_PAIR(emu, h, l));                                                   \
+        emu->cpu_cycles += 16;                                                                     \
+    }
+#define MN_POP(h, l)                                                                               \
+    {                                                                                              \
+        mn_u16 v = mn_pop16_(emu);                                                                 \
+        MN_SET_PAIR(h, l, v);                                                                      \
+        emu->cpu_cycles += 12;                                                                     \
+    }
+#define MN_POP_AF()                                                                                \
+    {                                                                                              \
+        mn_u16 v = mn_pop16_(emu) & 0xFFF0;                                                        \
+        MN_SET_PAIR(MN_Regs_A, MN_Regs_F, v);                                                      \
+        emu->cpu_cycles += 12;                                                                     \
     }
 
 // aap karlo
@@ -534,7 +642,7 @@
         else                                                                                       \
             emu->r[MN_Regs_F] |= (1 << 7);                                                         \
         emu->r[MN_Regs_F] |= (1 << 5);                                                             \
-        emu->cpu_cycles += 16;                                                                     \
+        emu->cpu_cycles += 12;                                                                     \
     }
 
 #define MN_SET_b_r(bit, src)                                                                       \
@@ -583,8 +691,13 @@
 #define MN_CALL_NC_nn()
 #define MN_CALL_C_nn()
 
-// restarts
-#define MN_RST_n()
+// restart
+#define MN_RST_n(addr)                                                                             \
+    {                                                                                              \
+        mn_push16_(emu, emu->PC);                                                                  \
+        emu->PC = (addr);                                                                          \
+        emu->cpu_cycles += 16;                                                                     \
+    }
 
 // returns
 #define MN_RET()
