@@ -15,12 +15,14 @@ void mn_ppu_init(MN_PPU* ppu) {
     ppu->LY = 0;
     ppu->mode = MN_OAM_scan;
     ppu->mode_clock = 0;
+    ppu->stat_line = MN_FALSE;
     ppu->sprite_count = 0;
 }
 
 static void mn_ppu_update_stat_(MN_Emu* emu) {
     MN_PPU* ppu = &emu->ppu;
     mn_u8 stat = (mn_u8)((ppu->STAT & 0x78) | 0x80 | (ppu->mode & 0x03));
+    mn_bool stat_line = MN_FALSE;
 
     if (ppu->LY == ppu->LYC)
         stat |= 0x04;
@@ -28,6 +30,20 @@ static void mn_ppu_update_stat_(MN_Emu* emu) {
     ppu->STAT = stat;
     emu->mem.IO[0x41] = stat;
     emu->mem.IO[0x44] = ppu->LY;
+
+    if ((stat & 0x40) && (ppu->LY == ppu->LYC))
+        stat_line = MN_TRUE;
+    if ((stat & 0x20) && ppu->mode == MN_OAM_scan)
+        stat_line = MN_TRUE;
+    if ((stat & 0x10) && ppu->mode == MN_VBlank)
+        stat_line = MN_TRUE;
+    if ((stat & 0x08) && ppu->mode == MN_HBlank)
+        stat_line = MN_TRUE;
+
+    if (stat_line && !ppu->stat_line)
+        emu->mem.IO[0x0F] |= (1 << 1);
+
+    ppu->stat_line = stat_line;
 }
 
 mn_u8 mn_ppu_io_read(MN_Emu* emu, mn_u16 loc) {
@@ -223,13 +239,15 @@ void mn_ppu_tick(MN_Emu* emu) {
             }
             break;
         case MN_HBlank:
-            ppu->LY++;
-            if (ppu->LY == MN_HEIGHT) {
-                ppu->mode = MN_VBlank;
-                emu->mem.IO[0x0F] |= (1 << 0);
-            } else
-                ppu->mode = MN_OAM_scan;
-            ppu->mode_clock = 0;
+            if (ppu->mode_clock >= MN_HBLANK_CYCLES) {
+                ppu->LY++;
+                if (ppu->LY == MN_HEIGHT) {
+                    ppu->mode = MN_VBlank;
+                    emu->mem.IO[0x0F] |= (1 << 0);
+                } else
+                    ppu->mode = MN_OAM_scan;
+                ppu->mode_clock = 0;
+            }
             break;
         case MN_VBlank:
             if (ppu->mode_clock >= MN_SCANLINE_CYCLES) {

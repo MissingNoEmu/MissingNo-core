@@ -9,6 +9,7 @@ typedef struct MN_Emu MN_Emu;
 #define MN_OAM_CYCLES 80
 #define MN_MIN_DRAW_CYCLES 172
 #define MN_SCANLINE_CYCLES 456
+#define MN_HBLANK_CYCLES (MN_SCANLINE_CYCLES - MN_OAM_CYCLES - MN_MIN_DRAW_CYCLES)
 
 typedef enum {
     MN_LCDC = 0xFF40,
@@ -61,6 +62,7 @@ typedef struct {
 
     MN_PPU_mode mode;
     mn_u16 mode_clock;
+    mn_bool stat_line;
 
     MN_Sprite sprites[10];
     mn_u8 sprite_count;
