@@ -2,6 +2,7 @@
 #include "internal/emulator.h"
 #include "internal/startup.h"
 #include "internal/inputs.h"
+#include "internal/timer.h"
 #include "ppu.h"
 
 mn_size missingno_cartROM_size(const mn_u8* buffer) {
@@ -38,6 +39,8 @@ static void mn_init_post_boot_(MN_Emu* emu) {
     emu->mem.IO[0x06] = 0x00; // TMA
     emu->mem.IO[0x07] = 0xF8; // TAC
     emu->mem.IO[0x0F] = 0xE1; // IF
+    emu->mem.timer_counter = 0xAB00;
+    emu->input_lines = 0x0F;
 
     emu->mem.IO[0x40] = 0x91; // LCDC
     emu->mem.IO[0x41] = 0x85; // STAT
@@ -129,5 +132,6 @@ void missingno_game_title(MissingNoCore* ctx, char* write_back_buffer) {
 void missingno_tick(MissingNoCore* ctx, const MissingNoInputs* inputs) {
     mn_inputs_update(ctx, inputs);
     mn_emulator_execution_loop(ctx);
+    mn_timer_tick(ctx);
     mn_ppu_tick(ctx);
 }

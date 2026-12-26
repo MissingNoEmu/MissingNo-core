@@ -21,6 +21,7 @@ typedef struct {
 
     mn_size ROM_bank;
     mn_size RAM_bank;
+    mn_u16 timer_counter;
 } MN_Mem_Data;
 
 mn_u8 mn_memory_read(MN_Emu* emu, mn_u16 loc);

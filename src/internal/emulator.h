@@ -28,6 +28,9 @@ typedef struct MN_Emu {
     mn_bool stopped;
     mn_bool halt_bug;
 
+    MN_Inputs inputs;
+    mn_u8 input_lines;
+
     MN_Mem_Data mem;
     MN_PPU ppu;
 } MN_Emu;
