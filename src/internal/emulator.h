@@ -26,6 +26,7 @@ typedef struct MN_Emu {
     mn_bool ime_delay;
     mn_bool halted;
     mn_bool stopped;
+    mn_bool halt_bug;
 
     MN_Mem_Data mem;
     MN_PPU ppu;

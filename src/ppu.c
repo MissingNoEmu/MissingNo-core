@@ -150,6 +150,7 @@ void mn_ppu_tick(MN_Emu* emu) {
             ppu->LY++;
             if (ppu->LY == MN_HEIGHT) {
                 ppu->mode = MN_VBlank;
+                emu->mem.IO[0x0F] |= (1 << 0);
             } else
                 ppu->mode = MN_OAM_scan;
             ppu->mode_clock = 0;

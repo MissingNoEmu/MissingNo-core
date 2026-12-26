@@ -692,11 +692,51 @@ static void mn_emulator_execute_(MN_Emu* emu, mn_u8 opcode) {
 }
 
 void mn_emulator_execution_loop(MN_Emu* emu) {
-    if (emu->cpu_cycles) {
+    if (emu->cpu_cycles > 0) {
         emu->cpu_cycles--;
+        if (emu->cpu_cycles > 0)
+            return;
+    }
+
+    if (emu->stopped)
+        return;
+
+    mn_u8 pending = emu->mem.interr_en & emu->mem.IO[0x0F] & 0x1F;
+
+    if (emu->halted) {
+        if (!pending)
+            return;
+        emu->halted = MN_FALSE;
+        if (!emu->ime)
+            emu->halt_bug = MN_TRUE;
+    }
+
+    if (emu->ime && pending) {
+        mn_u8 bit = 0;
+        while (!(pending & (1 << bit)))
+            bit++;
+        emu->ime = MN_FALSE;
+        emu->ime_delay = MN_FALSE;
+        emu->mem.IO[0x0F] &= ~(1 << bit);
+        mn_push16_(emu, emu->PC);
+        emu->PC = 0x40 + bit * 8;
+        emu->cpu_cycles += 20;
         return;
     }
 
-    mn_u8 opcode = mn_memory_read(emu, emu->PC++);
+    mn_bool was_delayed = emu->ime_delay;
+    mn_u8 opcode;
+    if (emu->halt_bug) {
+        opcode = mn_memory_read(emu, emu->PC);
+        emu->halt_bug = MN_FALSE;
+    }
+    else
+        opcode = mn_memory_read(emu, emu->PC++);
+    
     mn_emulator_execute_(emu, opcode);
+
+    if (was_delayed && emu->ime_delay) {
+        emu->ime = MN_TRUE;
+        emu->ime_delay = MN_FALSE;
+    }
 }
