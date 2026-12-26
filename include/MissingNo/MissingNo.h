@@ -22,6 +22,9 @@ typedef struct {
     mn_bool Start;
 } MN_Inputs;
 
+#define MN_WIDTH 160
+#define MN_HEIGHT 144
+
 typedef struct MN_Emu MissingNoCore;
 typedef MN_Inputs MissingNoInputs;
 
@@ -38,6 +41,7 @@ mn_size missingno_core_size(void);
 mn_bool missingno_init(MissingNoCore* ctx, const mn_u8* buffer);
 MissingNo_Verification missingno_verify(MissingNoCore* ctx);
 void missingno_game_title(MissingNoCore* ctx, char* write_back_buffer);
+const mn_u8* missingno_framebuffer(MissingNoCore* ctx);
 void missingno_tick(MissingNoCore* ctx, const MissingNoInputs* inputs);
 
 #endif

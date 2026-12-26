@@ -129,6 +129,12 @@ void missingno_game_title(MissingNoCore* ctx, char* write_back_buffer) {
     mn_startup_game_title(ctx->ROM, write_back_buffer);
 }
 
+const mn_u8* missingno_framebuffer(MissingNoCore* ctx) {
+    if (!ctx)
+        return 0;
+    return ctx->ppu.framebuffer;
+}
+
 void missingno_tick(MissingNoCore* ctx, const MissingNoInputs* inputs) {
     mn_inputs_update(ctx, inputs);
     mn_emulator_execution_loop(ctx);
