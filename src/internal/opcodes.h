@@ -591,15 +591,71 @@
     }
 
 // aap karlo
-#define MN_DAA()
-#define MN_CPL()
-#define MN_CCF()
-#define MN_SCF()
+#define MN_DAA()                                                                                   \
+    {                                                                                              \
+        mn_u8 a = emu->r[MN_Regs_A];                                                               \
+        mn_u8 f = emu->r[MN_Regs_F];                                                               \
+        if (!(f & (1 << 6))) {                                                                     \
+            if ((f & (1 << 4)) || a > 0x99) {                                                      \
+                a += 0x60;                                                                         \
+                f |= (1 << 4);                                                                     \
+            }                                                                                      \
+            if ((f & (1 << 5)) || (a & 0x0F) > 0x09)                                               \
+                a += 0x06;                                                                         \
+        } else {                                                                                   \
+            if (f & (1 << 4))                                                                      \
+                a -= 0x60;                                                                         \
+            if (f & (1 << 5))                                                                      \
+                a -= 0x06;                                                                         \
+        }                                                                                          \
+        emu->r[MN_Regs_A] = a;                                                                     \
+        f &= ~((1 << 7) | (1 << 5));                                                               \
+        if (a == 0)                                                                                \
+            f |= (1 << 7);                                                                         \
+        emu->r[MN_Regs_F] = f;                                                                     \
+        emu->cpu_cycles += 4;                                                                      \
+    }
+#define MN_CPL()                                                                                   \
+    {                                                                                              \
+        emu->r[MN_Regs_A] = ~emu->r[MN_Regs_A];                                                    \
+        emu->r[MN_Regs_F] |= (1 << 6) | (1 << 5);                                                  \
+        emu->cpu_cycles += 4;                                                                      \
+    }
+#define MN_CCF()                                                                                   \
+    {                                                                                              \
+        emu->r[MN_Regs_F] &= ~((1 << 6) | (1 << 5));                                               \
+        emu->r[MN_Regs_F] ^= (1 << 4);                                                             \
+        emu->cpu_cycles += 4;                                                                      \
+    }
+#define MN_SCF()                                                                                   \
+    {                                                                                              \
+        emu->r[MN_Regs_F] &= ~((1 << 6) | (1 << 5));                                               \
+        emu->r[MN_Regs_F] |= (1 << 4);                                                             \
+        emu->cpu_cycles += 4;                                                                      \
+    }
 #define MN_NOP() emu->cpu_cycles += 4;
-#define MN_HALT()
-#define MN_STOP()
-#define MN_DI()
-#define MN_EI()
+#define MN_HALT()                                                                                  \
+    {                                                                                              \
+        emu->halted = MN_TRUE;                                                                     \
+        emu->cpu_cycles += 4;                                                                      \
+    }
+#define MN_STOP()                                                                                  \
+    {                                                                                              \
+        emu->PC++;                                                                                 \
+        emu->stopped = MN_TRUE;                                                                    \
+        emu->cpu_cycles += 4;                                                                      \
+    }
+#define MN_DI()                                                                                    \
+    {                                                                                              \
+        emu->ime = MN_FALSE;                                                                       \
+        emu->ime_delay = MN_FALSE;                                                                 \
+        emu->cpu_cycles += 4;                                                                      \
+    }
+#define MN_EI()                                                                                    \
+    {                                                                                              \
+        emu->ime_delay = MN_TRUE;                                                                  \
+        emu->cpu_cycles += 4;                                                                      \
+    }
 
 #define MN_RLCA()
 #define MN_RLA()
