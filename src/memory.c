@@ -66,7 +66,7 @@ void mn_memory_write(MN_Emu* emu, mn_u16 loc, mn_u8 val) {
         mem->VRAM[loc - 0x8000] = val;
 
     else if (loc < 0xC000)
-        mem->cart_mem[mem->RAM_bank + loc - 0xA000] = val;
+        mn_mbc_ram_write(emu, loc, val);
 
     else if (loc < 0xE000)
         mem->internal_mem[loc - 0xC000] = val;
