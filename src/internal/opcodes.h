@@ -657,28 +657,207 @@
         emu->cpu_cycles += 4;                                                                      \
     }
 
-#define MN_RLCA()
-#define MN_RLA()
-#define MN_RRCA()
-#define MN_RRA()
-#define MN_RCL()
-#define MN_RL()
+#define MN_RLCA()                                                                                  \
+    {                                                                                              \
+        mn_u8 a = emu->r[MN_Regs_A];                                                               \
+        mn_u8 carry = (a >> 7) & 1;                                                                \
+        emu->r[MN_Regs_A] = (mn_u8)((a << 1) | carry);                                             \
+        emu->r[MN_Regs_F] = (mn_u8)(carry << 4);                                                   \
+        emu->cpu_cycles += 4;                                                                      \
+    }
+#define MN_RLA()                                                                                   \
+    {                                                                                              \
+        mn_u8 a = emu->r[MN_Regs_A];                                                               \
+        mn_u8 carry = (a >> 7) & 1;                                                                \
+        mn_u8 old_carry = (emu->r[MN_Regs_F] >> 4) & 1;                                            \
+        emu->r[MN_Regs_A] = (mn_u8)((a << 1) | old_carry);                                         \
+        emu->r[MN_Regs_F] = (mn_u8)(carry << 4);                                                   \
+        emu->cpu_cycles += 4;                                                                      \
+    }
+#define MN_RRCA()                                                                                  \
+    {                                                                                              \
+        mn_u8 a = emu->r[MN_Regs_A];                                                               \
+        mn_u8 carry = a & 1;                                                                       \
+        emu->r[MN_Regs_A] = (mn_u8)((a >> 1) | (a << 7));                                          \
+        emu->r[MN_Regs_F] = (mn_u8)(carry << 4);                                                   \
+        emu->cpu_cycles += 4;                                                                      \
+    }
+#define MN_RRA()                                                                                   \
+    {                                                                                              \
+        mn_u8 a = emu->r[MN_Regs_A];                                                               \
+        mn_u8 carry = a & 1;                                                                       \
+        mn_u8 old_carry = (emu->r[MN_Regs_F] >> 4) & 1;                                            \
+        emu->r[MN_Regs_A] = (mn_u8)((a >> 1) | (old_carry << 7));                                  \
+        emu->r[MN_Regs_F] = (mn_u8)(carry << 4);                                                   \
+        emu->cpu_cycles += 4;                                                                      \
+    }
 
 // 16 bit opcode CB xx
-#define MN_RLC_r(src)
-#define MN_RLC_HL()
-#define MN_RL_r(src)
-#define MN_RL_HL()
-#define MN_RRC_r(src)
-#define MN_RRC_HL()
-#define MN_RR_r(src)
-#define MN_RR_HL()
-#define MN_SLA_r(src)
-#define MN_SLA_HL()
-#define MN_SRA_r(src)
-#define MN_SRA_HL()
-#define MN_SRL_r(src)
-#define MN_SRL_HL()
+#define MN_RLC_r(src)                                                                              \
+    {                                                                                              \
+        mn_u8 v = emu->r[src];                                                                     \
+        mn_u8 carry = (v >> 7) & 1;                                                                \
+        v = (mn_u8)((v << 1) | carry);                                                             \
+        emu->r[src] = v;                                                                           \
+        emu->r[MN_Regs_F] = (mn_u8)(carry << 4);                                                   \
+        if (v == 0)                                                                                \
+            emu->r[MN_Regs_F] |= (1 << 7);                                                         \
+        emu->cpu_cycles += 8;                                                                      \
+    }
+#define MN_RLC_HL()                                                                                \
+    {                                                                                              \
+        mn_u16 addr = MN_GET_PAIR(emu, MN_Regs_H, MN_Regs_L);                                      \
+        mn_u8 v = mn_memory_read(emu, addr);                                                       \
+        mn_u8 carry = (v >> 7) & 1;                                                                \
+        v = (mn_u8)((v << 1) | carry);                                                             \
+        mn_memory_write(emu, addr, v);                                                             \
+        emu->r[MN_Regs_F] = (mn_u8)(carry << 4);                                                   \
+        if (v == 0)                                                                                \
+            emu->r[MN_Regs_F] |= (1 << 7);                                                         \
+        emu->cpu_cycles += 16;                                                                     \
+    }
+#define MN_RL_r(src)                                                                               \
+    {                                                                                              \
+        mn_u8 v = emu->r[src];                                                                     \
+        mn_u8 carry = (v >> 7) & 1;                                                                \
+        mn_u8 old_carry = (emu->r[MN_Regs_F] >> 4) & 1;                                            \
+        v = (mn_u8)((v << 1) | old_carry);                                                         \
+        emu->r[src] = v;                                                                           \
+        emu->r[MN_Regs_F] = (mn_u8)(carry << 4);                                                   \
+        if (v == 0)                                                                                \
+            emu->r[MN_Regs_F] |= (1 << 7);                                                         \
+        emu->cpu_cycles += 8;                                                                      \
+    }
+#define MN_RL_HL()                                                                                 \
+    {                                                                                              \
+        mn_u16 addr = MN_GET_PAIR(emu, MN_Regs_H, MN_Regs_L);                                      \
+        mn_u8 v = mn_memory_read(emu, addr);                                                       \
+        mn_u8 carry = (v >> 7) & 1;                                                                \
+        mn_u8 old_carry = (emu->r[MN_Regs_F] >> 4) & 1;                                            \
+        v = (mn_u8)((v << 1) | old_carry);                                                         \
+        mn_memory_write(emu, addr, v);                                                             \
+        emu->r[MN_Regs_F] = (mn_u8)(carry << 4);                                                   \
+        if (v == 0)                                                                                \
+            emu->r[MN_Regs_F] |= (1 << 7);                                                         \
+        emu->cpu_cycles += 16;                                                                     \
+    }
+#define MN_RRC_r(src)                                                                              \
+    {                                                                                              \
+        mn_u8 v = emu->r[src];                                                                     \
+        mn_u8 carry = v & 1;                                                                       \
+        v = (mn_u8)((v >> 1) | (carry << 7));                                                      \
+        emu->r[src] = v;                                                                           \
+        emu->r[MN_Regs_F] = (mn_u8)(carry << 4);                                                   \
+        if (v == 0)                                                                                \
+            emu->r[MN_Regs_F] |= (1 << 7);                                                         \
+        emu->cpu_cycles += 8;                                                                      \
+    }
+#define MN_RRC_HL()                                                                                \
+    {                                                                                              \
+        mn_u16 addr = MN_GET_PAIR(emu, MN_Regs_H, MN_Regs_L);                                      \
+        mn_u8 v = mn_memory_read(emu, addr);                                                       \
+        mn_u8 carry = v & 1;                                                                       \
+        v = (mn_u8)((v >> 1) | (carry << 7));                                                      \
+        mn_memory_write(emu, addr, v);                                                             \
+        emu->r[MN_Regs_F] = (mn_u8)(carry << 4);                                                   \
+        if (v == 0)                                                                                \
+            emu->r[MN_Regs_F] |= (1 << 7);                                                         \
+        emu->cpu_cycles += 16;                                                                     \
+    }
+#define MN_RR_r(src)                                                                               \
+    {                                                                                              \
+        mn_u8 v = emu->r[src];                                                                     \
+        mn_u8 carry = v & 1;                                                                       \
+        mn_u8 old_carry = (emu->r[MN_Regs_F] >> 4) & 1;                                            \
+        v = (mn_u8)((v >> 1) | (old_carry << 7));                                                  \
+        emu->r[src] = v;                                                                           \
+        emu->r[MN_Regs_F] = (mn_u8)(carry << 4);                                                   \
+        if (v == 0)                                                                                \
+            emu->r[MN_Regs_F] |= (1 << 7);                                                         \
+        emu->cpu_cycles += 8;                                                                      \
+    }
+#define MN_RR_HL()                                                                                 \
+    {                                                                                              \
+        mn_u16 addr = MN_GET_PAIR(emu, MN_Regs_H, MN_Regs_L);                                      \
+        mn_u8 v = mn_memory_read(emu, addr);                                                       \
+        mn_u8 carry = v & 1;                                                                       \
+        mn_u8 old_carry = (emu->r[MN_Regs_F] >> 4) & 1;                                            \
+        v = (mn_u8)((v >> 1) | (old_carry << 7));                                                  \
+        mn_memory_write(emu, addr, v);                                                             \
+        emu->r[MN_Regs_F] = (mn_u8)(carry << 4);                                                   \
+        if (v == 0)                                                                                \
+            emu->r[MN_Regs_F] |= (1 << 7);                                                         \
+        emu->cpu_cycles += 16;                                                                     \
+    }
+#define MN_SLA_r(src)                                                                              \
+    {                                                                                              \
+        mn_u8 v = emu->r[src];                                                                     \
+        mn_u8 carry = (v >> 7) & 1;                                                                \
+        v = (mn_u8)(v << 1);                                                                       \
+        emu->r[src] = v;                                                                           \
+        emu->r[MN_Regs_F] = (mn_u8)(carry << 4);                                                   \
+        if (v == 0)                                                                                \
+            emu->r[MN_Regs_F] |= (1 << 7);                                                         \
+        emu->cpu_cycles += 8;                                                                      \
+    }
+#define MN_SLA_HL()                                                                                \
+    {                                                                                              \
+        mn_u16 addr = MN_GET_PAIR(emu, MN_Regs_H, MN_Regs_L);                                      \
+        mn_u8 v = mn_memory_read(emu, addr);                                                       \
+        mn_u8 carry = (v >> 7) & 1;                                                                \
+        v = (mn_u8)(v << 1);                                                                       \
+        mn_memory_write(emu, addr, v);                                                             \
+        emu->r[MN_Regs_F] = (mn_u8)(carry << 4);                                                   \
+        if (v == 0)                                                                                \
+            emu->r[MN_Regs_F] |= (1 << 7);                                                         \
+        emu->cpu_cycles += 16;                                                                     \
+    }
+#define MN_SRA_r(src)                                                                              \
+    {                                                                                              \
+        mn_u8 v = emu->r[src];                                                                     \
+        mn_u8 carry = v & 1;                                                                       \
+        v = (mn_u8)((v >> 1) | (v & 0x80));                                                        \
+        emu->r[src] = v;                                                                           \
+        emu->r[MN_Regs_F] = (mn_u8)(carry << 4);                                                   \
+        if (v == 0)                                                                                \
+            emu->r[MN_Regs_F] |= (1 << 7);                                                         \
+        emu->cpu_cycles += 8;                                                                      \
+    }
+#define MN_SRA_HL()                                                                                \
+    {                                                                                              \
+        mn_u16 addr = MN_GET_PAIR(emu, MN_Regs_H, MN_Regs_L);                                      \
+        mn_u8 v = mn_memory_read(emu, addr);                                                       \
+        mn_u8 carry = v & 1;                                                                       \
+        v = (mn_u8)((v >> 1) | (v & 0x80));                                                        \
+        mn_memory_write(emu, addr, v);                                                             \
+        emu->r[MN_Regs_F] = (mn_u8)(carry << 4);                                                   \
+        if (v == 0)                                                                                \
+            emu->r[MN_Regs_F] |= (1 << 7);                                                         \
+        emu->cpu_cycles += 16;                                                                     \
+    }
+#define MN_SRL_r(src)                                                                              \
+    {                                                                                              \
+        mn_u8 v = emu->r[src];                                                                     \
+        mn_u8 carry = v & 1;                                                                       \
+        v = (mn_u8)(v >> 1);                                                                       \
+        emu->r[src] = v;                                                                           \
+        emu->r[MN_Regs_F] = (mn_u8)(carry << 4);                                                   \
+        if (v == 0)                                                                                \
+            emu->r[MN_Regs_F] |= (1 << 7);                                                         \
+        emu->cpu_cycles += 8;                                                                      \
+    }
+#define MN_SRL_HL()                                                                                \
+    {                                                                                              \
+        mn_u16 addr = MN_GET_PAIR(emu, MN_Regs_H, MN_Regs_L);                                      \
+        mn_u8 v = mn_memory_read(emu, addr);                                                       \
+        mn_u8 carry = v & 1;                                                                       \
+        v = (mn_u8)(v >> 1);                                                                       \
+        mn_memory_write(emu, addr, v);                                                             \
+        emu->r[MN_Regs_F] = (mn_u8)(carry << 4);                                                   \
+        if (v == 0)                                                                                \
+            emu->r[MN_Regs_F] |= (1 << 7);                                                         \
+        emu->cpu_cycles += 16;                                                                     \
+    }
 
 #define MN_BIT_b_r(bit, src)                                                                       \
     {                                                                                              \
