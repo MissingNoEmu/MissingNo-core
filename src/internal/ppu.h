@@ -69,5 +69,6 @@ typedef struct {
     mn_u8 framebuffer[MN_HEIGHT * MN_WIDTH];
 } MN_PPU;
 
+void mn_ppu_init(MN_PPU* ppu);
 void mn_ppu_tick(MN_Emu* emu);
 #endif

@@ -12,7 +12,8 @@ void mn_ppu_init(MN_PPU* ppu) {
         ppu->sprites[i].y = 0;
     }
 
-    ppu->mode = MN_HBlank;
+    ppu->LY = 0;
+    ppu->mode = MN_OAM_scan;
     ppu->mode_clock = 0;
     ppu->sprite_count = 0;
 }
