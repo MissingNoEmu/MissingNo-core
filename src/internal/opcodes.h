@@ -728,24 +728,143 @@
     }
 
 // Abh kud kudke batao, alkene alkane aur alkyne ka samband;
-#define MN_JP_nn()
-#define MN_JP_NZ_nn()
-#define MN_JP_Z_nn()
-#define MN_JP_NC_nn()
-#define MN_JP_C_nn()
-#define MN_JP_HL()
-#define MN_JR_n()
-#define MN_JR_NZ_n()
-#define MN_JR_Z_n()
-#define MN_JR_NC_n()
-#define MN_JR_C_n()
+#define MN_JP_nn()                                                                                 \
+    {                                                                                              \
+        emu->PC = mn_fetch16_(emu);                                                                \
+        emu->cpu_cycles += 16;                                                                     \
+    }
+#define MN_JP_NZ_nn()                                                                              \
+    {                                                                                              \
+        mn_u16 addr = mn_fetch16_(emu);                                                            \
+        if (!(emu->r[MN_Regs_F] & (1 << 7))) {                                                     \
+            emu->PC = addr;                                                                        \
+            emu->cpu_cycles += 16;                                                                 \
+        } else                                                                                     \
+            emu->cpu_cycles += 12;                                                                 \
+    }
+#define MN_JP_Z_nn()                                                                               \
+    {                                                                                              \
+        mn_u16 addr = mn_fetch16_(emu);                                                            \
+        if (emu->r[MN_Regs_F] & (1 << 7)) {                                                        \
+            emu->PC = addr;                                                                        \
+            emu->cpu_cycles += 16;                                                                 \
+        } else                                                                                     \
+            emu->cpu_cycles += 12;                                                                 \
+    }
+#define MN_JP_NC_nn()                                                                              \
+    {                                                                                              \
+        mn_u16 addr = mn_fetch16_(emu);                                                            \
+        if (!(emu->r[MN_Regs_F] & (1 << 4))) {                                                     \
+            emu->PC = addr;                                                                        \
+            emu->cpu_cycles += 16;                                                                 \
+        } else                                                                                     \
+            emu->cpu_cycles += 12;                                                                 \
+    }
+#define MN_JP_C_nn()                                                                               \
+    {                                                                                              \
+        mn_u16 addr = mn_fetch16_(emu);                                                            \
+        if (emu->r[MN_Regs_F] & (1 << 4)) {                                                        \
+            emu->PC = addr;                                                                        \
+            emu->cpu_cycles += 16;                                                                 \
+        } else                                                                                     \
+            emu->cpu_cycles += 12;                                                                 \
+    }
+#define MN_JP_HL()                                                                                 \
+    {                                                                                              \
+        emu->PC = MN_GET_PAIR(emu, MN_Regs_H, MN_Regs_L);                                          \
+        emu->cpu_cycles += 4;                                                                      \
+    }
+#define MN_JR_n()                                                                                  \
+    {                                                                                              \
+        mn_i8 offset = (mn_i8)mn_fetch8_(emu);                                                     \
+        emu->PC = (mn_u16)(emu->PC + offset);                                                      \
+        emu->cpu_cycles += 12;                                                                     \
+    }
+#define MN_JR_NZ_n()                                                                               \
+    {                                                                                              \
+        mn_i8 offset = (mn_i8)mn_fetch8_(emu);                                                     \
+        if (!(emu->r[MN_Regs_F] & (1 << 7))) {                                                     \
+            emu->PC = (mn_u16)(emu->PC + offset);                                                  \
+            emu->cpu_cycles += 12;                                                                 \
+        } else                                                                                     \
+            emu->cpu_cycles += 8;                                                                  \
+    }
+#define MN_JR_Z_n()                                                                                \
+    {                                                                                              \
+        mn_i8 offset = (mn_i8)mn_fetch8_(emu);                                                     \
+        if (emu->r[MN_Regs_F] & (1 << 7)) {                                                        \
+            emu->PC = (mn_u16)(emu->PC + offset);                                                  \
+            emu->cpu_cycles += 12;                                                                 \
+        } else                                                                                     \
+            emu->cpu_cycles += 8;                                                                  \
+    }
+#define MN_JR_NC_n()                                                                               \
+    {                                                                                              \
+        mn_i8 offset = (mn_i8)mn_fetch8_(emu);                                                     \
+        if (!(emu->r[MN_Regs_F] & (1 << 4))) {                                                     \
+            emu->PC = (mn_u16)(emu->PC + offset);                                                  \
+            emu->cpu_cycles += 12;                                                                 \
+        } else                                                                                     \
+            emu->cpu_cycles += 8;                                                                  \
+    }
+#define MN_JR_C_n()                                                                                \
+    {                                                                                              \
+        mn_i8 offset = (mn_i8)mn_fetch8_(emu);                                                     \
+        if (emu->r[MN_Regs_F] & (1 << 4)) {                                                        \
+            emu->PC = (mn_u16)(emu->PC + offset);                                                  \
+            emu->cpu_cycles += 12;                                                                 \
+        } else                                                                                     \
+            emu->cpu_cycles += 8;                                                                  \
+    }
 
 // call me maybe
-#define MN_CALL_nn()
-#define MN_CALL_NZ_nn()
-#define MN_CALL_Z_nn()
-#define MN_CALL_NC_nn()
-#define MN_CALL_C_nn()
+#define MN_CALL_nn()                                                                               \
+    {                                                                                              \
+        mn_u16 addr = mn_fetch16_(emu);                                                            \
+        mn_push16_(emu, emu->PC);                                                                  \
+        emu->PC = addr;                                                                            \
+        emu->cpu_cycles += 24;                                                                     \
+    }
+#define MN_CALL_NZ_nn()                                                                            \
+    {                                                                                              \
+        mn_u16 addr = mn_fetch16_(emu);                                                            \
+        if (!(emu->r[MN_Regs_F] & (1 << 7))) {                                                     \
+            mn_push16_(emu, emu->PC);                                                              \
+            emu->PC = addr;                                                                        \
+            emu->cpu_cycles += 24;                                                                 \
+        } else                                                                                     \
+            emu->cpu_cycles += 12;                                                                 \
+    }
+#define MN_CALL_Z_nn()                                                                             \
+    {                                                                                              \
+        mn_u16 addr = mn_fetch16_(emu);                                                            \
+        if (emu->r[MN_Regs_F] & (1 << 7)) {                                                        \
+            mn_push16_(emu, emu->PC);                                                              \
+            emu->PC = addr;                                                                        \
+            emu->cpu_cycles += 24;                                                                 \
+        } else                                                                                     \
+            emu->cpu_cycles += 12;                                                                 \
+    }
+#define MN_CALL_NC_nn()                                                                            \
+    {                                                                                              \
+        mn_u16 addr = mn_fetch16_(emu);                                                            \
+        if (!(emu->r[MN_Regs_F] & (1 << 4))) {                                                     \
+            mn_push16_(emu, emu->PC);                                                              \
+            emu->PC = addr;                                                                        \
+            emu->cpu_cycles += 24;                                                                 \
+        } else                                                                                     \
+            emu->cpu_cycles += 12;                                                                 \
+    }
+#define MN_CALL_C_nn()                                                                             \
+    {                                                                                              \
+        mn_u16 addr = mn_fetch16_(emu);                                                            \
+        if (emu->r[MN_Regs_F] & (1 << 4)) {                                                        \
+            mn_push16_(emu, emu->PC);                                                              \
+            emu->PC = addr;                                                                        \
+            emu->cpu_cycles += 24;                                                                 \
+        } else                                                                                     \
+            emu->cpu_cycles += 12;                                                                 \
+    }
 
 // restart
 #define MN_RST_n(addr)                                                                             \
@@ -756,12 +875,50 @@
     }
 
 // returns
-#define MN_RET()
-#define MN_RET_NZ()
-#define MN_RET_Z()
-#define MN_RET_NC()
-#define MN_RET_C()
-#define MN_RETI()
+#define MN_RET()                                                                                   \
+    {                                                                                              \
+        emu->PC = mn_pop16_(emu);                                                                  \
+        emu->cpu_cycles += 16;                                                                     \
+    }
+#define MN_RET_NZ()                                                                                \
+    {                                                                                              \
+        if (!(emu->r[MN_Regs_F] & (1 << 7))) {                                                     \
+            emu->PC = mn_pop16_(emu);                                                              \
+            emu->cpu_cycles += 20;                                                                 \
+        } else                                                                                     \
+            emu->cpu_cycles += 8;                                                                  \
+    }
+#define MN_RET_Z()                                                                                 \
+    {                                                                                              \
+        if (emu->r[MN_Regs_F] & (1 << 7)) {                                                        \
+            emu->PC = mn_pop16_(emu);                                                              \
+            emu->cpu_cycles += 20;                                                                 \
+        } else                                                                                     \
+            emu->cpu_cycles += 8;                                                                  \
+    }
+#define MN_RET_NC()                                                                                \
+    {                                                                                              \
+        if (!(emu->r[MN_Regs_F] & (1 << 4))) {                                                     \
+            emu->PC = mn_pop16_(emu);                                                              \
+            emu->cpu_cycles += 20;                                                                 \
+        } else                                                                                     \
+            emu->cpu_cycles += 8;                                                                  \
+    }
+#define MN_RET_C()                                                                                 \
+    {                                                                                              \
+        if (emu->r[MN_Regs_F] & (1 << 4)) {                                                        \
+            emu->PC = mn_pop16_(emu);                                                              \
+            emu->cpu_cycles += 20;                                                                 \
+        } else                                                                                     \
+            emu->cpu_cycles += 8;                                                                  \
+    }
+#define MN_RETI()                                                                                  \
+    {                                                                                              \
+        emu->PC = mn_pop16_(emu);                                                                  \
+        emu->ime = MN_TRUE;                                                                        \
+        emu->ime_delay = MN_FALSE;                                                                 \
+        emu->cpu_cycles += 16;                                                                     \
+    }
 
 // uwa
 #endif
