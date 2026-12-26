@@ -29,8 +29,11 @@ mn_u8 mn_memory_read(MN_Emu* emu, mn_u16 loc) {
     else if (loc < 0xFF00)
         return 0xFF;
 
-    else if (loc < 0xFF4C)
+    else if (loc < 0xFF4C) {
+        if (loc >= 0xFF40 && loc <= 0xFF4B && loc != 0xFF46)
+            return mn_ppu_io_read(emu, loc);
         return mem->IO[loc - 0xFF00];
+    }
 
     else if (loc < 0xFF80)
         return 0xFF;
@@ -66,8 +69,12 @@ void mn_memory_write(MN_Emu* emu, mn_u16 loc, mn_u8 val) {
     else if (loc < 0xFF00)
         return;
 
-    else if (loc < 0xFF4C)
-        mem->IO[loc - 0xFF00] = val;
+    else if (loc < 0xFF4C) {
+        if (loc >= 0xFF40 && loc <= 0xFF4B && loc != 0xFF46)
+            mn_ppu_io_write(emu, loc, val);
+        else
+            mem->IO[loc - 0xFF00] = val;
+    }
 
     else if (loc < 0xFF80)
         return;

@@ -70,5 +70,7 @@ typedef struct {
 } MN_PPU;
 
 void mn_ppu_init(MN_PPU* ppu);
+mn_u8 mn_ppu_io_read(MN_Emu* emu, mn_u16 loc);
+void mn_ppu_io_write(MN_Emu* emu, mn_u16 loc, mn_u8 val);
 void mn_ppu_tick(MN_Emu* emu);
 #endif

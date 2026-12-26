@@ -18,6 +18,77 @@ void mn_ppu_init(MN_PPU* ppu) {
     ppu->sprite_count = 0;
 }
 
+static void mn_ppu_update_stat_(MN_Emu* emu) {
+    MN_PPU* ppu = &emu->ppu;
+    mn_u8 stat = (mn_u8)((ppu->STAT & 0x78) | 0x80 | (ppu->mode & 0x03));
+
+    if (ppu->LY == ppu->LYC)
+        stat |= 0x04;
+
+    ppu->STAT = stat;
+    emu->mem.IO[0x41] = stat;
+    emu->mem.IO[0x44] = ppu->LY;
+}
+
+mn_u8 mn_ppu_io_read(MN_Emu* emu, mn_u16 loc) {
+    MN_PPU* ppu = &emu->ppu;
+
+    switch (loc) {
+        case MN_LCDC: return ppu->LCDC;
+        case MN_STAT: mn_ppu_update_stat_(emu); return ppu->STAT;
+        case MN_SCY: return ppu->SCY;
+        case MN_SCX: return ppu->SCX;
+        case MN_LY: return ppu->LY;
+        case MN_LYC: return ppu->LYC;
+        case MN_BGP: return ppu->BGP;
+        case MN_OBP0: return ppu->OBP0;
+        case MN_OBP1: return ppu->OBP1;
+        case MN_WY: return ppu->WY;
+        case MN_WX: return ppu->WX;
+        default: return emu->mem.IO[loc - 0xFF00];
+    }
+}
+
+void mn_ppu_io_write(MN_Emu* emu, mn_u16 loc, mn_u8 val) {
+    MN_PPU* ppu = &emu->ppu;
+    mn_u8 offset = (mn_u8)(loc - 0xFF00);
+
+    switch (loc) {
+        case MN_LCDC: {
+            mn_bool was_enabled = (mn_bool)(ppu->LCDC & 0x80);
+            mn_bool now_enabled = (mn_bool)(val & 0x80);
+            ppu->LCDC = val;
+
+            if (!now_enabled) {
+                ppu->LY = 0;
+                ppu->mode = MN_HBlank;
+                ppu->mode_clock = 0;
+                ppu->sprite_count = 0;
+            } else if (!was_enabled) {
+                ppu->LY = 0;
+                ppu->mode = MN_OAM_scan;
+                ppu->mode_clock = 0;
+                ppu->sprite_count = 0;
+            }
+            break;
+        }
+        case MN_STAT: ppu->STAT = (mn_u8)(val & 0x78); break;
+        case MN_SCY: ppu->SCY = val; break;
+        case MN_SCX: ppu->SCX = val; break;
+        case MN_LY: return; // LY is read-only
+        case MN_LYC: ppu->LYC = val; break;
+        case MN_BGP: ppu->BGP = val; break;
+        case MN_OBP0: ppu->OBP0 = val; break;
+        case MN_OBP1: ppu->OBP1 = val; break;
+        case MN_WY: ppu->WY = val; break;
+        case MN_WX: ppu->WX = val; break;
+        default: emu->mem.IO[offset] = val; break;
+    }
+
+    emu->mem.IO[offset] = val;
+    mn_ppu_update_stat_(emu);
+}
+
 static inline mn_bool overlaps(MN_Sprite* sprite, mn_u8 LY, mn_bool tall) {
     mn_i16 y = (mn_i16)sprite->y - 16;
     mn_i16 height = tall ? 16 : 8;
@@ -131,6 +202,10 @@ static void draw_scanline(MN_Emu* emu, MN_PPU* ppu) {
 // NOT CYCLE ACCURATE
 void mn_ppu_tick(MN_Emu* emu) {
     MN_PPU* ppu = &emu->ppu;
+
+    if (!(ppu->LCDC & 0x80))
+        return;
+
     ppu->mode_clock++;
     switch (ppu->mode) {
         case MN_OAM_scan:
@@ -169,4 +244,6 @@ void mn_ppu_tick(MN_Emu* emu) {
             break;
         default: break;
     }
+
+    mn_ppu_update_stat_(emu);
 }
