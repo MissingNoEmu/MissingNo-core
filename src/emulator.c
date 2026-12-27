@@ -707,8 +707,6 @@ void mn_emulator_execution_loop(MN_Emu* emu) {
         if (!pending)
             return;
         emu->halted = MN_FALSE;
-        if (!emu->ime)
-            emu->halt_bug = MN_TRUE;
     }
 
     if (emu->ime && pending) {

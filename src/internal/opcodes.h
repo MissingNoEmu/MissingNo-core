@@ -636,7 +636,11 @@
 #define MN_NOP() emu->cpu_cycles += 4;
 #define MN_HALT()                                                                                  \
     {                                                                                              \
-        emu->halted = MN_TRUE;                                                                     \
+        mn_u8 pending = emu->mem.interr_en & emu->mem.IO[0x0F] & 0x1F;                             \
+        if (!emu->ime && pending)                                                                  \
+            emu->halt_bug = MN_TRUE;                                                               \
+        else                                                                                       \
+            emu->halted = MN_TRUE;                                                                 \
         emu->cpu_cycles += 4;                                                                      \
     }
 #define MN_STOP()                                                                                  \
