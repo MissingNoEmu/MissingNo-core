@@ -17,6 +17,7 @@ void mn_ppu_init(MN_PPU* ppu) {
     ppu->mode_clock = 0;
     ppu->stat_line = MN_FALSE;
     ppu->sprite_count = 0;
+    ppu->window_line = 0;
 }
 
 static void mn_ppu_update_stat_(MN_Emu* emu) {
@@ -80,11 +81,13 @@ void mn_ppu_io_write(MN_Emu* emu, mn_u16 loc, mn_u8 val) {
                 ppu->mode = MN_HBlank;
                 ppu->mode_clock = 0;
                 ppu->sprite_count = 0;
+                ppu->window_line = 0;
             } else if (!was_enabled) {
                 ppu->LY = 0;
                 ppu->mode = MN_OAM_scan;
                 ppu->mode_clock = 0;
                 ppu->sprite_count = 0;
+                ppu->window_line = 0;
             }
             break;
         }
@@ -131,28 +134,56 @@ static void oam_scan(MN_Emu* emu, MN_PPU* ppu) {
     }
 }
 
+static inline mn_u8 tile_pixel(MN_Emu* emu, MN_PPU* ppu, mn_u8 tile_id, mn_u8 row, mn_u8 col) {
+    mn_u16 tile_addr;
+
+    if (ppu->LCDC & 0x10)
+        tile_addr = 0x8000 + tile_id * 16;
+    else
+        tile_addr = 0x9000 + (mn_i8)tile_id * 16;
+
+    mn_u8 low = mn_memory_read(emu, tile_addr + 2 * row);
+    mn_u8 high = mn_memory_read(emu, tile_addr + 2 * row + 1);
+    mn_u8 bit = 7 - col;
+    return (mn_u8)(((high >> bit) & 1) << 1 | ((low >> bit) & 1));
+}
+
 static void draw_scanline(MN_Emu* emu, MN_PPU* ppu) {
-    mn_u8 color = 0;
-    mn_u16 tile_map = (ppu->LCDC & 0x08) ? 0x9C00 : 0x9800;
-    for (mn_size x = 0; x < MN_WIDTH; x += 8) {
-        mn_u8 tile_id = mn_memory_read(emu, tile_map + ppu->LY / 8 * 32 + x / 8);
+    mn_u16 bg_map = (ppu->LCDC & 0x08) ? 0x9C00 : 0x9800;
+    mn_u16 win_map = (ppu->LCDC & 0x40) ? 0x9C00 : 0x9800;
+    mn_i16 win_x = (mn_i16)ppu->WX - 7;
+    mn_bool win_enabled = (mn_bool)((ppu->LCDC & 0x20) && ppu->LY >= ppu->WY &&
+                                    win_x < MN_WIDTH);
 
-        mn_u16 tile_addr;
+    for (mn_i16 x = 0; x < MN_WIDTH; x++) {
+        mn_bool in_win = (mn_bool)(win_enabled && x >= win_x);
+        mn_u8 map_x, map_y, row, col, tile_id;
+        mn_u16 tile_map;
 
-        if (ppu->LCDC & 0x10)
-            tile_addr = 0x8000 + tile_id * 16;
-        else
-            tile_addr = 0x9000 + (mn_i8)tile_id * 16;
-        mn_u8 row = ppu->LY % 8;
-        mn_u8 low = mn_memory_read(emu, tile_addr + 2 * row);
-        mn_u8 high = mn_memory_read(emu, tile_addr + 2 * row + 1);
-
-        for (mn_u8 i = 0; i < 8; i++) {
-            mn_u8 bit = 7 - i;
-            mn_u8 color = ((high >> bit) & 1) << 1 | ((low >> bit) & 1);
-            ppu->framebuffer[ppu->LY * MN_WIDTH + x + i] = color;
+        if (in_win) {
+            mn_u16 wx = (mn_u16)(x - win_x);
+            map_x = (mn_u8)((wx >> 3) & 0x1F);
+            map_y = (mn_u8)((ppu->window_line >> 3) & 0x1F);
+            row = (mn_u8)(ppu->window_line & 7);
+            col = (mn_u8)(wx & 7);
+            tile_map = win_map;
+        } else {
+            mn_u16 bx = (mn_u16)((x + ppu->SCX) & 0xFF);
+            mn_u8 by = (mn_u8)(ppu->LY + ppu->SCY);
+            map_x = (mn_u8)(bx >> 3);
+            map_y = (mn_u8)(by >> 3);
+            row = (mn_u8)(by & 7);
+            col = (mn_u8)(bx & 7);
+            tile_map = bg_map;
         }
+
+        tile_id = mn_memory_read(emu, (mn_u16)(tile_map + map_y * 32 + map_x));
+        ppu->framebuffer[ppu->LY * MN_WIDTH + x] = tile_pixel(emu, ppu, tile_id, row, col);
     }
+
+    if (win_enabled)
+        ppu->window_line++;
+
     if (ppu->LCDC & 0b00000100) {
         for (mn_u8 i = 0; i < ppu->sprite_count; i++) {
             mn_u8 row = ppu->LY - (mn_i16)ppu->sprites[i].y + 16;
@@ -257,6 +288,7 @@ void mn_ppu_tick(MN_Emu* emu) {
                 if (ppu->LY > 153) {
                     ppu->LY = 0;
                     ppu->mode = MN_OAM_scan;
+                    ppu->window_line = 0;
                 }
             }
             break;

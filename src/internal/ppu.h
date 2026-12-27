@@ -66,6 +66,7 @@ typedef struct {
 
     MN_Sprite sprites[10];
     mn_u8 sprite_count;
+    mn_u8 window_line;
     mn_u8 framebuffer[MN_HEIGHT * MN_WIDTH];
 } MN_PPU;
 
