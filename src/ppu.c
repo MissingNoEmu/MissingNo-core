@@ -108,13 +108,13 @@ void mn_ppu_io_write(MN_Emu* emu, mn_u16 loc, mn_u8 val) {
     mn_ppu_update_stat_(emu);
 }
 
-static inline mn_bool overlaps(MN_Sprite* sprite, mn_u8 LY, mn_bool tall) {
+static inline mn_bool overlaps_(MN_Sprite* sprite, mn_u8 LY, mn_bool tall) {
     mn_i16 y = (mn_i16)sprite->y - 16;
     mn_i16 height = tall ? 16 : 8;
     return LY >= y && LY < y + height;
 }
 
-static inline MN_Sprite oam_read_sprite(MN_Emu* emu, mn_u8 i) {
+static inline MN_Sprite oam_read_sprite_(MN_Emu* emu, mn_u8 i) {
     mn_u16 addr = 0xFE00 + i * 4;
     return (MN_Sprite){
         mn_memory_read(emu, addr), mn_memory_read(emu, addr + 1), mn_memory_read(emu, addr + 2),
@@ -127,8 +127,8 @@ static void oam_scan(MN_Emu* emu, MN_PPU* ppu) {
     for (mn_u8 i = 0; i < 40; i++) {
         if (ppu->sprite_count == 10)
             break;
-        MN_Sprite sprite = oam_read_sprite(emu, i);
-        if (overlaps(&sprite, ppu->LY, (mn_bool)(ppu->LCDC & 0x04))) {
+        MN_Sprite sprite = oam_read_sprite_(emu, i);
+        if (overlaps_(&sprite, ppu->LY, (mn_bool)(ppu->LCDC & 0x04))) {
             ppu->sprites[ppu->sprite_count++] = sprite;
         }
     }
@@ -148,12 +148,17 @@ static inline mn_u8 tile_pixel(MN_Emu* emu, MN_PPU* ppu, mn_u8 tile_id, mn_u8 ro
     return (mn_u8)(((high >> bit) & 1) << 1 | ((low >> bit) & 1));
 }
 
+static inline mn_u8 apply_palette_(mn_u8 palette, mn_u8 color) {
+    return (mn_u8)((palette >> (color * 2)) & 0x03);
+}
+
 static void draw_scanline(MN_Emu* emu, MN_PPU* ppu) {
     mn_u16 bg_map = (ppu->LCDC & 0x08) ? 0x9C00 : 0x9800;
     mn_u16 win_map = (ppu->LCDC & 0x40) ? 0x9C00 : 0x9800;
     mn_i16 win_x = (mn_i16)ppu->WX - 7;
     mn_bool win_enabled = (mn_bool)((ppu->LCDC & 0x20) && ppu->LY >= ppu->WY &&
                                     win_x < MN_WIDTH);
+    mn_u8 bg_colors[MN_WIDTH];
 
     for (mn_i16 x = 0; x < MN_WIDTH; x++) {
         mn_bool in_win = (mn_bool)(win_enabled && x >= win_x);
@@ -178,7 +183,9 @@ static void draw_scanline(MN_Emu* emu, MN_PPU* ppu) {
         }
 
         tile_id = mn_memory_read(emu, (mn_u16)(tile_map + map_y * 32 + map_x));
-        ppu->framebuffer[ppu->LY * MN_WIDTH + x] = tile_pixel(emu, ppu, tile_id, row, col);
+        mn_u8 color = tile_pixel(emu, ppu, tile_id, row, col);
+        bg_colors[x] = color;
+        ppu->framebuffer[ppu->LY * MN_WIDTH + x] = apply_palette_(ppu->BGP, color);
     }
 
     if (win_enabled)
@@ -196,6 +203,7 @@ static void draw_scanline(MN_Emu* emu, MN_PPU* ppu) {
             mn_u16 tile_addr = 0x8000 + tile * 16;
             mn_u8 low = mn_memory_read(emu, tile_addr + 2 * tile_row);
             mn_u8 high = mn_memory_read(emu, tile_addr + 2 * tile_row + 1);
+            mn_u8 palette = (ppu->sprites[i].attributes & 0x10) ? ppu->OBP1 : ppu->OBP0;
 
             for (mn_u8 s = 0; s < 8; s++) {
                 mn_i16 px = (mn_i16)ppu->sprites[i].x - 8 + s;
@@ -207,13 +215,9 @@ static void draw_scanline(MN_Emu* emu, MN_PPU* ppu) {
                 mn_u8 color = ((high >> bit) & 1) << 1 | ((low >> bit) & 1);
                 if (color == 0)
                     continue;
-                if ((ppu->sprites[i].attributes & 0x80) && color != 0) {
-                    mn_u8 bg_color = ppu->framebuffer[ppu->LY * MN_WIDTH + px];
-
-                    if (bg_color != 0)
-                        continue;
-                }
-                ppu->framebuffer[ppu->LY * MN_WIDTH + px] = color;
+                if ((ppu->sprites[i].attributes & 0x80) && bg_colors[px] != 0)
+                    continue;
+                ppu->framebuffer[ppu->LY * MN_WIDTH + px] = apply_palette_(palette, color);
             }
         }
     } else
@@ -224,6 +228,7 @@ static void draw_scanline(MN_Emu* emu, MN_PPU* ppu) {
             mn_u16 tile_addr = 0x8000 + ppu->sprites[i].tile * 16;
             mn_u8 low = mn_memory_read(emu, tile_addr + 2 * row);
             mn_u8 high = mn_memory_read(emu, tile_addr + 2 * row + 1);
+            mn_u8 palette = (ppu->sprites[i].attributes & 0x10) ? ppu->OBP1 : ppu->OBP0;
 
             for (mn_u8 s = 0; s < 8; s++) {
                 mn_i16 px = (mn_i16)ppu->sprites[i].x - 8 + s;
@@ -235,13 +240,9 @@ static void draw_scanline(MN_Emu* emu, MN_PPU* ppu) {
                 mn_u8 color = ((high >> bit) & 1) << 1 | ((low >> bit) & 1);
                 if (color == 0)
                     continue;
-                if ((ppu->sprites[i].attributes & 0x80) && color != 0) {
-                    mn_u8 bg_color = ppu->framebuffer[ppu->LY * MN_WIDTH + px];
-
-                    if (bg_color != 0)
-                        continue;
-                }
-                ppu->framebuffer[ppu->LY * MN_WIDTH + px] = color;
+                if ((ppu->sprites[i].attributes & 0x80) && bg_colors[px] != 0)
+                    continue;
+                ppu->framebuffer[ppu->LY * MN_WIDTH + px] = apply_palette_(palette, color);
             }
         }
 }
