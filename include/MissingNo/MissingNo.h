@@ -43,6 +43,9 @@ MissingNo_Verification missingno_verify(MissingNoCore* ctx);
 void missingno_game_title(MissingNoCore* ctx, char* write_back_buffer);
 const mn_u8* missingno_framebuffer(MissingNoCore* ctx);
 mn_u8* missingno_cartRAM(MissingNoCore* ctx);
+mn_size missingno_state_size(void);
+mn_bool missingno_state_serialize(const MissingNoCore* ctx, mn_u8* buffer, mn_size size);
+mn_bool missingno_state_deserialize(MissingNoCore* ctx, const mn_u8* buffer, mn_size size);
 void missingno_tick(MissingNoCore* ctx, const MissingNoInputs* inputs);
 
 #endif

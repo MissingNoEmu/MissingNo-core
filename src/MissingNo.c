@@ -2,6 +2,7 @@
 #include "internal/emulator.h"
 #include "internal/startup.h"
 #include "internal/inputs.h"
+#include "internal/state.h"
 #include "internal/timer.h"
 #include "ppu.h"
 
@@ -139,6 +140,18 @@ mn_u8* missingno_cartRAM(MissingNoCore* ctx) {
     if (!ctx)
         return 0;
     return ctx->mem.cart_mem;
+}
+
+mn_size missingno_state_size(void) {
+    return mn_state_size();
+}
+
+mn_bool missingno_state_serialize(const MissingNoCore* ctx, mn_u8* buffer, mn_size size) {
+    return mn_state_serialize(ctx, buffer, size);
+}
+
+mn_bool missingno_state_deserialize(MissingNoCore* ctx, const mn_u8* buffer, mn_size size) {
+    return mn_state_deserialize(ctx, buffer, size);
 }
 
 void missingno_tick(MissingNoCore* ctx, const MissingNoInputs* inputs) {

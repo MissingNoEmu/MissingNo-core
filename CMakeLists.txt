@@ -14,6 +14,7 @@ add_library(MissingNo STATIC
     src/inputs.c
     src/ppu.c
     src/timer.c
+    src/state.c
 )
 
 add_library(MissingNo::MissingNo ALIAS MissingNo)
