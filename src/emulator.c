@@ -727,10 +727,9 @@ void mn_emulator_execution_loop(MN_Emu* emu) {
     if (emu->halt_bug) {
         opcode = mn_memory_read(emu, emu->PC);
         emu->halt_bug = MN_FALSE;
-    }
-    else
+    } else
         opcode = mn_memory_read(emu, emu->PC++);
-    
+
     mn_emulator_execute_(emu, opcode);
 
     if (was_delayed && emu->ime_delay) {

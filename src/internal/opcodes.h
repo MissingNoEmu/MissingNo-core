@@ -290,7 +290,7 @@
         mn_u8 a = emu->r[MN_Regs_A];                                                               \
         mn_u8 b = emu->r[src];                                                                     \
         mn_u8 c = (emu->r[MN_Regs_F] >> 4) & 1;                                                    \
-        mn_u8 result = a - b - c;                                                                 \
+        mn_u8 result = a - b - c;                                                                  \
         emu->r[MN_Regs_A] = result;                                                                \
         emu->r[MN_Regs_F] = 0;                                                                     \
         if (result == 0)                                                                           \
@@ -307,7 +307,7 @@
         mn_u8 a = emu->r[MN_Regs_A];                                                               \
         mn_u8 b = mn_memory_read(emu, MN_GET_PAIR(emu, MN_Regs_H, MN_Regs_L));                     \
         mn_u8 c = (emu->r[MN_Regs_F] >> 4) & 1;                                                    \
-        mn_u8 result = a - b - c;                                                                 \
+        mn_u8 result = a - b - c;                                                                  \
         emu->r[MN_Regs_A] = result;                                                                \
         emu->r[MN_Regs_F] = 0;                                                                     \
         if (result == 0)                                                                           \
@@ -324,7 +324,7 @@
         mn_u8 a = emu->r[MN_Regs_A];                                                               \
         mn_u8 b = mn_memory_read(emu, emu->PC++);                                                  \
         mn_u8 c = (emu->r[MN_Regs_F] >> 4) & 1;                                                    \
-        mn_u8 result = a - b - c;                                                                 \
+        mn_u8 result = a - b - c;                                                                  \
         emu->r[MN_Regs_A] = result;                                                                \
         emu->r[MN_Regs_F] = 0;                                                                     \
         if (result == 0)                                                                           \

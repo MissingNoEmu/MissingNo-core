@@ -156,8 +156,7 @@ static void draw_scanline(MN_Emu* emu, MN_PPU* ppu) {
     mn_u16 bg_map = (ppu->LCDC & 0x08) ? 0x9C00 : 0x9800;
     mn_u16 win_map = (ppu->LCDC & 0x40) ? 0x9C00 : 0x9800;
     mn_i16 win_x = (mn_i16)ppu->WX - 7;
-    mn_bool win_enabled = (mn_bool)((ppu->LCDC & 0x20) && ppu->LY >= ppu->WY &&
-                                    win_x < MN_WIDTH);
+    mn_bool win_enabled = (mn_bool)((ppu->LCDC & 0x20) && ppu->LY >= ppu->WY && win_x < MN_WIDTH);
     mn_u8 bg_colors[MN_WIDTH];
 
     for (mn_i16 x = 0; x < MN_WIDTH; x++) {
