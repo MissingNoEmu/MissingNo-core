@@ -47,6 +47,7 @@ typedef enum {
     MN_MBC5
 } MN_MBC_Type;
 
+void mn_startup_init_post_boot(MissingNoCore* emu);
 mn_bool mn_startup_graphics_check(const mn_u8* ROM);
 mn_bool mn_startup_header_checksum(const mn_u8* ROM);
 mn_bool mn_startup_global_checksum(const mn_u8* ROM);

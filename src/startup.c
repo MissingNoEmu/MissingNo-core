@@ -1,4 +1,56 @@
 #include "internal/startup.h"
+#include "internal/emulator.h"
+
+void mn_startup_init_post_boot(MissingNoCore* emu) {
+    // DMG post-boot CPU state
+    emu->r[MN_Regs_A] = 0x01;
+    emu->r[MN_Regs_F] = 0xB0;
+    emu->r[MN_Regs_B] = 0x00;
+    emu->r[MN_Regs_C] = 0x13;
+    emu->r[MN_Regs_D] = 0x00;
+    emu->r[MN_Regs_E] = 0xD8;
+    emu->r[MN_Regs_H] = 0x01;
+    emu->r[MN_Regs_L] = 0x4D;
+    emu->SP = 0xFFFE;
+    emu->PC = 0x0100;
+
+    // Post-boot IO register values (DMG)
+    emu->mem.IO[0x00] = 0xCF; // P1
+    emu->mem.IO[0x01] = 0x00; // SB
+    emu->mem.IO[0x02] = 0x7E; // SC
+    emu->mem.IO[0x04] = 0xAB; // DIV
+    emu->mem.IO[0x05] = 0x00; // TIMA
+    emu->mem.IO[0x06] = 0x00; // TMA
+    emu->mem.IO[0x07] = 0xF8; // TAC
+    emu->mem.IO[0x0F] = 0xE1; // IF
+    emu->mem.timer_counter = 0xAB00;
+    emu->input_lines = 0x0F;
+
+    emu->mem.IO[0x40] = 0x91; // LCDC
+    emu->mem.IO[0x41] = 0x85; // STAT
+    emu->mem.IO[0x42] = 0x00; // SCY
+    emu->mem.IO[0x43] = 0x00; // SCX
+    emu->mem.IO[0x44] = 0x00; // LY
+    emu->mem.IO[0x45] = 0x00; // LYC
+    emu->mem.IO[0x47] = 0xFC; // BGP
+    emu->mem.IO[0x48] = 0xFF; // OBP0
+    emu->mem.IO[0x49] = 0xFF; // OBP1
+    emu->mem.IO[0x4A] = 0x00; // WY
+    emu->mem.IO[0x4B] = 0x00; // WX
+
+    // Keep the PPU mirror in sync with the post-boot IO state
+    emu->ppu.LCDC = 0x91;
+    emu->ppu.STAT = 0x85;
+    emu->ppu.SCY = 0x00;
+    emu->ppu.SCX = 0x00;
+    emu->ppu.LY = 0x00;
+    emu->ppu.LYC = 0x00;
+    emu->ppu.BGP = 0xFC;
+    emu->ppu.OBP0 = 0xFF;
+    emu->ppu.OBP1 = 0xFF;
+    emu->ppu.WY = 0x00;
+    emu->ppu.WX = 0x00;
+}
 
 mn_bool mn_startup_graphics_check(const mn_u8* ROM) {
     mn_u8 sig[] = {0xCE, 0xED, 0x66, 0x66, 0xCC, 0x0D, 0x00, 0x0B, 0x03, 0x73, 0x00, 0x83,
@@ -8,7 +60,7 @@ mn_bool mn_startup_graphics_check(const mn_u8* ROM) {
 
     mn_bool ok = MN_TRUE;
 
-    for (int i = 0x104; i <= 0x133; i++)
+    for (mn_u16 i = 0x104; i <= 0x133; i++)
         if (ROM[i] != sig[i - 0x104])
             ok = MN_FALSE;
 
@@ -17,7 +69,7 @@ mn_bool mn_startup_graphics_check(const mn_u8* ROM) {
 
 mn_bool mn_startup_header_checksum(const mn_u8* ROM) {
     mn_u8 x = 0;
-    for (int i = 0x0134; i <= 0x014C; i++)
+    for (mn_u16 i = 0x0134; i <= 0x014C; i++)
         x = x - ROM[i] - 1;
 
     return x == ROM[0x14D];
@@ -26,10 +78,10 @@ mn_bool mn_startup_header_checksum(const mn_u8* ROM) {
 mn_bool mn_startup_global_checksum(const mn_u8* ROM) {
     mn_u16 sum = 0;
 
-    for (int i = 0; i <= 0x14D; i++)
+    for (mn_u16 i = 0; i <= 0x14D; i++)
         sum += ROM[i];
 
-    for (int i = 0x150; i <= 2 * 1024 * 1024; i++)
+    for (mn_size i = 0x150; i <= 2 * 1024 * 1024; i++)
         sum += ROM[i];
 
     mn_u16 tmp = ROM[0x14E];
@@ -40,7 +92,7 @@ mn_bool mn_startup_global_checksum(const mn_u8* ROM) {
 }
 
 void mn_startup_game_title(const mn_u8* ROM, char* buffer) {
-    for (int i = 0x134; i <= 0x142; i++)
+    for (mn_u16 i = 0x134; i <= 0x142; i++)
         buffer[i - 0x134] = ROM[i];
 
     buffer[15] = '\0';

@@ -368,7 +368,7 @@
 #define MN_ADD_HL_r(b)                                                                             \
     {                                                                                              \
         mn_u16 hl = MN_GET_PAIR(emu, MN_Regs_H, MN_Regs_L);                                        \
-        unsigned res = hl + b;                                                                     \
+        mn_size res = (mn_size)hl + b;                                                             \
         emu->r[MN_Regs_F] &= (1 << 7);                                                             \
         if ((hl & 0x0FFF) + (b & 0x0FFF) > 0x0FFF)                                                 \
             emu->r[MN_Regs_F] |= (1 << 5);                                                         \

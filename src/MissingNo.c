@@ -18,57 +18,6 @@ mn_size missingno_core_size(void) {
     return sizeof(MissingNoCore);
 }
 
-static void mn_init_post_boot_(MN_Emu* emu) {
-    // DMG post-boot CPU state
-    emu->r[MN_Regs_A] = 0x01;
-    emu->r[MN_Regs_F] = 0xB0;
-    emu->r[MN_Regs_B] = 0x00;
-    emu->r[MN_Regs_C] = 0x13;
-    emu->r[MN_Regs_D] = 0x00;
-    emu->r[MN_Regs_E] = 0xD8;
-    emu->r[MN_Regs_H] = 0x01;
-    emu->r[MN_Regs_L] = 0x4D;
-    emu->SP = 0xFFFE;
-    emu->PC = 0x0100;
-
-    // Post-boot IO register values (DMG)
-    emu->mem.IO[0x00] = 0xCF; // P1
-    emu->mem.IO[0x01] = 0x00; // SB
-    emu->mem.IO[0x02] = 0x7E; // SC
-    emu->mem.IO[0x04] = 0xAB; // DIV
-    emu->mem.IO[0x05] = 0x00; // TIMA
-    emu->mem.IO[0x06] = 0x00; // TMA
-    emu->mem.IO[0x07] = 0xF8; // TAC
-    emu->mem.IO[0x0F] = 0xE1; // IF
-    emu->mem.timer_counter = 0xAB00;
-    emu->input_lines = 0x0F;
-
-    emu->mem.IO[0x40] = 0x91; // LCDC
-    emu->mem.IO[0x41] = 0x85; // STAT
-    emu->mem.IO[0x42] = 0x00; // SCY
-    emu->mem.IO[0x43] = 0x00; // SCX
-    emu->mem.IO[0x44] = 0x00; // LY
-    emu->mem.IO[0x45] = 0x00; // LYC
-    emu->mem.IO[0x47] = 0xFC; // BGP
-    emu->mem.IO[0x48] = 0xFF; // OBP0
-    emu->mem.IO[0x49] = 0xFF; // OBP1
-    emu->mem.IO[0x4A] = 0x00; // WY
-    emu->mem.IO[0x4B] = 0x00; // WX
-
-    // Keep the PPU mirror in sync with the post-boot IO state
-    emu->ppu.LCDC = 0x91;
-    emu->ppu.STAT = 0x85;
-    emu->ppu.SCY = 0x00;
-    emu->ppu.SCX = 0x00;
-    emu->ppu.LY = 0x00;
-    emu->ppu.LYC = 0x00;
-    emu->ppu.BGP = 0xFC;
-    emu->ppu.OBP0 = 0xFF;
-    emu->ppu.OBP1 = 0xFF;
-    emu->ppu.WY = 0x00;
-    emu->ppu.WX = 0x00;
-}
-
 mn_bool missingno_init(MissingNoCore* ctx, const mn_u8* buffer) {
     if (!ctx || !buffer)
         return MN_FALSE;
@@ -108,7 +57,7 @@ mn_bool missingno_init(MissingNoCore* ctx, const mn_u8* buffer) {
     }
 
     mn_ppu_init(&ctx->ppu);
-    mn_init_post_boot_(ctx);
+    mn_startup_init_post_boot(ctx);
 
     return MN_TRUE;
 }

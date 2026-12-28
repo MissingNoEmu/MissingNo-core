@@ -67,7 +67,7 @@ static void mn_mbc3_write_(MN_Emu* emu, mn_u16 loc, mn_u8 val) {
             emu->mem.RAM_bank = (mn_size)val * 0x2000;
     } else if (loc < 0x8000) {
         if (data->latch_state == 0x00 && val == 0x01) {
-            for (int i = 0; i < 5; ++i)
+            for (mn_u8 i = 0; i < 5; ++i)
                 data->latched_regs[i] = data->rtc_regs[i];
         }
         data->latch_state = val;
