@@ -135,6 +135,12 @@ const mn_u8* missingno_framebuffer(MissingNoCore* ctx) {
     return ctx->ppu.framebuffer;
 }
 
+mn_u8* missingno_cartRAM(MissingNoCore* ctx) {
+    if (!ctx)
+        return 0;
+    return ctx->mem.cart_mem;
+}
+
 void missingno_tick(MissingNoCore* ctx, const MissingNoInputs* inputs) {
     mn_inputs_update(ctx, inputs);
     mn_emulator_execution_loop(ctx);
