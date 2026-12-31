@@ -67,11 +67,16 @@ typedef struct {
     MN_Sprite sprites[10];
     mn_u8 sprite_count;
     mn_u8 window_line;
-    mn_u8 framebuffer[MN_HEIGHT * MN_WIDTH];
+    mn_bool window_triggered; // WY matched LY at some point in this frame
+
+    mn_u8 framebuffer[MN_HEIGHT * MN_WIDTH]; // the frame being drawn
+    mn_u8 screen[MN_HEIGHT * MN_WIDTH];      // the last finished frame
 } MN_PPU;
 
 void mn_ppu_init(MN_PPU* ppu);
 mn_u8 mn_ppu_io_read(MN_Emu* emu, mn_u16 loc);
 void mn_ppu_io_write(MN_Emu* emu, mn_u16 loc, mn_u8 val);
 void mn_ppu_tick(MN_Emu* emu);
+void mn_ppu_state_loaded(MN_Emu* emu);
+
 #endif

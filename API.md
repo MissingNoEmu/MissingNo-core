@@ -145,10 +145,12 @@ null. The framebuffer is owned by the core and remains valid for the lifetime of
   sprite color ID. The PPU applies `BGP`, `OBP0`, and `OBP1` when rendering.
 - The library does not map shades to RGB values; the frontend chooses its own
   palette mapping for shades `0..3`.
-- The buffer is updated during `missingno_tick()`. It is initially zeroed by
-  `missingno_init()`.
+- The buffer holds the last finished frame. `missingno_tick()` replaces it once per
+  frame, at the start of VBlank, so it never contains parts of two frames. It is
+  blank (all `0`) after `missingno_init()` and while the game has the LCD turned off.
 - Treat the returned memory as read-only. Do not free it.
-- The framebuffer is included in emulator state snapshots.
+- Snapshots contain the frame that was being drawn. After a snapshot is restored, the
+  buffer shows that frame until the next one is finished.
 
 ## Header and ROM inspection
 

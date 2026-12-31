@@ -477,5 +477,8 @@ mn_bool mn_state_deserialize(MissingNoCore* ctx, const mn_u8* buffer, mn_size si
 
     if (!mn_state_apply_payload_(0, payload))
         return MN_FALSE;
-    return mn_state_apply_payload_(ctx, payload);
+    if (!mn_state_apply_payload_(ctx, payload))
+        return MN_FALSE;
+    mn_ppu_state_loaded(ctx);
+    return MN_TRUE;
 }

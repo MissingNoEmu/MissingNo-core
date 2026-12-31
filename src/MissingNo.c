@@ -82,7 +82,7 @@ void missingno_game_title(MissingNoCore* ctx, char* write_back_buffer) {
 const mn_u8* missingno_framebuffer(MissingNoCore* ctx) {
     if (!ctx)
         return 0;
-    return ctx->ppu.framebuffer;
+    return ctx->ppu.screen;
 }
 
 mn_u8* missingno_cartRAM(MissingNoCore* ctx) {
